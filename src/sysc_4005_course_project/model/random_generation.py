@@ -2,7 +2,6 @@
 
 import numpy as np
 
-
 def draw_bags(rng: np.random.Generator, pmf) -> int:
     """Number of checked bags, drawn from pmf = (P(B=0), P(B=1), P(B=2)) in config.bags.
 

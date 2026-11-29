@@ -1,9 +1,15 @@
 from sysc_4005_course_project.model.random_generation import *
+from sysc_4005_course_project.model.model import model
+from sysc_4005_course_project.model.config import *
+# from tests.test_config import * 
+# from tests.test_random_generation import *
+# from tests.test_seeding import *
 
 import inquirer as iq
 
 def main() -> None:
     choices = ['Simulate', 'draw_bags', 'draw_occupancy', 'Run All Tests']
+    test_list = []
 
     questions = [
         iq.List(
@@ -18,6 +24,7 @@ def main() -> None:
     if answers:
         if answers['choice'] == choices[0]:
             print("RUNNING SIMULATION")
+            model()
 
         elif answers['choice'] == choices[1]:
             print("route to draw_bags")
@@ -33,6 +40,3 @@ def main() -> None:
 
     else:
         print("NO ANSWER GIVEN. ENDING PROGRAM.")
-
-
-    
