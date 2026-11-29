@@ -1,18 +1,40 @@
 ### SYSC 4005 COURSE PROJECT
-#### **Regional Airport Passenger: Processing Simulation Study**
+
+#### Regional Airport Passenger: Processing Simulation Study
 
 ---
+
 ### Setup
+
 This project was initialized using uv ([uv documentation](https://docs.astral.sh/uv/)) and will be used for package and project management.
 
----
+#### Installing uv
+
+##### Unix
+
+``` sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+##### Windows
+
+``` powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+### Run
+
+``` sh
+uv run simulator
+```
+
 ### Documentation
 
 [![Conceptual Model](https://img.shields.io/badge/Conceptual%20Model-8A2BE2)](docs/conceptual_model.md)
 
----
 ### Project Structure
-```
+
+``` txt
 sysc_4005_course_project/
 ├── src/
 |   └── sysc_4005_course_project/ (uv project directory)
@@ -45,8 +67,8 @@ sysc_4005_course_project/
 └── final_report.pdf
 ```
 
----
 ### Authors
+
 |     Name      |     ID    |
 | :-----------: | :-------: |
 | Teddy Kurita  | 101267498 |

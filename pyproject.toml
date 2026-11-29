@@ -8,11 +8,12 @@ authors = [
 ]
 requires-python = ">=3.15"
 dependencies = [
+    "inquirer>=3.4.1",
     "numpy>=2.5.5",
 ]
 
 [project.scripts]
-sysc-4005-course-project = "sysc_4005_course_project:main"
+simulator = "sysc_4005_course_project:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
