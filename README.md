@@ -34,7 +34,7 @@ uv run simulator
 
 ### Project Structure
 
-``` txt
+```
 sysc_4005_course_project/
 ├── src/
 |   └── sysc_4005_course_project/ (uv project directory)
