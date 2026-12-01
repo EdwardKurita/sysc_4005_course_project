@@ -16,11 +16,17 @@ class Passenger:
     ptype: str                           # "commuter" or "provincial"
     pclass: str                          # "business" or "coach"
     arrival_time: float
-    # Provincial only
+    # Provincial: set at booking. Commuter: set when they board
     flight_index: int | None = None
     departure_time: float | None = None
+    # Provincial only
     lead_time: float | None = None
     refund_eligible: bool = False
+    # Set at the gate
+    t_security_end: float | None = None
+    t_board: float | None = None
+    times_left_behind: int = 0           # commuter only
+    outcome: str = "in_system"           # becomes "boarded" or "missed"
 
 def commuter_departures(cfg: Config) -> list[int]:
     """
