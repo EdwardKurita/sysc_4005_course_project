@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import numpy as np
 from .config import *
-from .random_generation import draw_occupancy
+from .random_generation import draw_exponential, draw_occupancy, draw_truncated_normal
 from .seeding import *
 
 @dataclass
@@ -10,6 +10,17 @@ class provincialFlight:
     departure_time: float
     business_seats: int
     coach_seats: int
+
+@dataclass
+class Passenger:
+    ptype: str                           # "commuter" or "provincial"
+    pclass: str                          # "business" or "coach"
+    arrival_time: float
+    # Provincial only
+    flight_index: int | None = None
+    departure_time: float | None = None
+    lead_time: float | None = None
+    refund_eligible: bool = False
 
 def commuter_departures(cfg: Config) -> list[int]:
     """
@@ -46,8 +57,9 @@ def build_provincial_flights(cfg: Config, rng: np.random.Generator) -> list[prov
     stop = cfg.simulation.horizon_min
     interval = cfg.provincial.departure_interval_min
     
-    departures = list(range(int(start), int(stop), int(interval)))
-    
+    # + 1 because range() excludes its end value, and the flight at the horizon is included
+    departures = list(range(int(start), int(stop) + 1, int(interval)))
+
     flights = []
     for i, flight in enumerate(departures):
         occupied_business_seats = draw_occupancy(rng, cfg.provincial.business_seats, cfg.provincial.business_occupancy)
@@ -57,14 +69,76 @@ def build_provincial_flights(cfg: Config, rng: np.random.Generator) -> list[prov
 
     return flights
 
-def model():
-    rng = np.random.default_rng(load_base_seed())
+def next_commuter_arrival(cfg: Config, rng: np.random.Generator, now: float) -> float:
+    """
+    Time of the next commuter arrival after `now`. Arrivals are a Poisson process,
+    so the gaps between them are exponential with mean 60 / (rate per hour) minutes.
+
+    Parameters:
+        cfg (Config): configuration file
+        rng (np.random.Generator): the "commuter_arrivals" stream
+        now (float): current time in minutes
+
+    Returns:
+        float: time of the next arrival, which may be past the horizon
+    """
+    return now + draw_exponential(rng, 60 / cfg.commuter.arrival_rate_per_hour)
+
+def build_provincial_passengers(
+    cfg: Config, rng: np.random.Generator, flights: list[provincialFlight]
+) -> list[Passenger]:
+    """
+    Creates one passenger for every booked provincial seat. Each passenger arrives
+    at (departure time - lead time), with their own truncated-normal lead time.
+
+    Parameters:
+        cfg (Config): configuration file
+        rng (np.random.Generator): the "provincial_lead_time" stream
+        flights (list[provincialFlight]): flights with their booked seats
+
+    Returns:
+        list[Passenger]: passengers grouped by flight, not sorted by arrival time
+    """
+    lead = cfg.provincial.lead_time
+
+    passengers = []
+    for flight in flights:
+        classes = ["business"] * flight.business_seats + ["coach"] * flight.coach_seats
+        for pclass in classes:
+            lead_time = draw_truncated_normal(
+                rng, lead.mean, lead.variance, lead.min_minutes, lead.max_minutes
+            )
+            passengers.append(Passenger(
+                ptype="provincial",
+                pclass=pclass,
+                arrival_time=flight.departure_time - lead_time,
+                flight_index=flight.index,
+                departure_time=flight.departure_time,
+                lead_time=lead_time,
+                refund_eligible=lead_time >= cfg.provincial.refund_min_lead_min,
+            ))
+
+    return passengers
+
+def model(replication: int = 0):
     cfg = load_config()
+    streams = replication_streams(load_base_seed(), replication)
 
     for item in commuter_departures(cfg):
         print(item)
 
     print("\n")
 
-    for item in build_provincial_flights(cfg, rng):
+    flights = build_provincial_flights(cfg, streams["provincial_occupancy"])
+    for item in flights:
         print(item)
+
+    passengers = build_provincial_passengers(cfg, streams["provincial_lead_time"], flights)
+    print(f"\nProvincial passengers: {len(passengers)}")
+
+    commuters = 0
+    arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], 0.0)
+    while arrival < cfg.simulation.horizon_min:
+        commuters += 1
+        arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], arrival)
+    print(f"Commuter arrivals: {commuters}")

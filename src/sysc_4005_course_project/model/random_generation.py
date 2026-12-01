@@ -20,3 +20,19 @@ def draw_occupancy(rng: np.random.Generator, seats: int, occupancy: int) -> int:
     """
     return int(rng.binomial(n = seats, p = occupancy))
 
+def draw_exponential(rng: np.random.Generator, mean: float) -> float:
+    """Exponential value with the given mean, by inverse transform: X = -mean * ln(1 - U)."""
+    return float(-mean * np.log(1 - rng.random()))
+
+def draw_truncated_normal(
+    rng: np.random.Generator, mean: float, variance: float, low: float, high: float
+) -> float:
+    """Normal value restricted to [low, high], by acceptance-rejection.
+
+    Draws from the untruncated Normal(mean, variance) and redraws until the value is in range.
+    """
+    while True:
+        x = rng.normal(mean, np.sqrt(variance))
+        if low <= x <= high:
+            return float(x)
+

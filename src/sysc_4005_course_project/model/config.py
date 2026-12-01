@@ -32,6 +32,8 @@ class CommuterParams:
 class LeadTimeParams:
     mean: float
     variance: float
+    min_minutes: float
+    max_minutes: float
 
 
 @dataclass(frozen=True)
@@ -114,6 +116,13 @@ def _validate(cfg: Config) -> None:
                        ("coach_occupancy", p.coach_occupancy)]:
         if not 0 <= prob <= 1:
             raise ValueError(f"provincial.{name} must be in [0, 1], got {prob}")
+
+    lead = p.lead_time
+    # Keeping the mean inside the limits stops acceptance-rejection from redrawing forever.
+    if not 0 <= lead.min_minutes < lead.mean < lead.max_minutes:
+        raise ValueError("provincial.lead_time needs 0 <= min_minutes < mean < max_minutes")
+    if lead.max_minutes > p.first_departure_min:
+        raise ValueError("provincial.lead_time.max_minutes would put arrivals before time 0")
 
     if set(cfg.bags) != {"commuter", "provincial"}:
         raise ValueError(f"[bags] needs exactly 'commuter' and 'provincial', got {list(cfg.bags)}")

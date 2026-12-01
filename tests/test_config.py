@@ -40,6 +40,9 @@ def test_variant_changes_only_what_was_edited(tmp_path):
         ("coach_occupancy = 0.85", "coach_occupancy = 1.5"),
         ("commuter = [0.70, 0.25, 0.05]", "commuter = [0.70, 0.25, 0.10]"),
         ("screening_mean_min = 3.0", "screening_mean_min = 0.0"),
+        ("min_minutes = 0.0", "min_minutes = -5.0"),           # arrives after departure
+        ("max_minutes = 180.0", "max_minutes = 70.0"),         # mean outside the limits
+        ("max_minutes = 180.0", "max_minutes = 400.0"),        # arrives before time 0
     ],
 )
 def test_invalid_values_rejected(tmp_path, old, new):

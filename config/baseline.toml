@@ -33,7 +33,8 @@ refund_min_lead_min = 90           # refund if arrived >= 90 min before departur
 [provincial.lead_time]             # minutes before departure, truncated normal
 mean = 75.0                        # untruncated mean
 variance = 50.0                    # untruncated variance
-# Truncation limits: to be added with the 2.2 arrival code.
+min_minutes = 0.0                  # nobody arrives after their flight departs
+max_minutes = 180.0                # nobody arrives more than 3 hours early
 
 [bags]                             # P(B = 0), P(B = 1), P(B = 2)
 commuter = [0.70, 0.25, 0.05]
