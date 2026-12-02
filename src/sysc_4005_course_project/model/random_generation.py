@@ -36,3 +36,14 @@ def draw_truncated_normal(
         if low <= x <= high:
             return float(x)
 
+def draw_check_in_time(rng: np.random.Generator, n_bags: int, boarding_pass_mean: float, bag_mean: float, other_delay_mean: float):
+    """
+    Produces the check in time for a single passenger with n bags according to the mean time of boarding pass check, bag check, and other delays
+    Returns the totatl time that it takes to check in for this passenger:
+    time to process boarding pass + time to process all bags + time spent on other delays
+    """
+    total = draw_exponential(rng, boarding_pass_mean)
+    for _ in range(n_bags):
+        total += draw_exponential(rng, bag_mean)
+    total += draw_exponential(rng, other_delay_mean)
+    return total
