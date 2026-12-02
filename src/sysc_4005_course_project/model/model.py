@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import numpy as np
 from .config import *
-from .random_generation import draw_exponential, draw_occupancy, draw_truncated_normal
+from .random_generation import draw_bags, draw_exponential, draw_occupancy, draw_truncated_normal, draw_check_in_time
 from .seeding import *
 
 @dataclass
@@ -16,11 +16,23 @@ class Passenger:
     ptype: str                           # "commuter" or "provincial"
     pclass: str                          # "business" or "coach"
     arrival_time: float
+    n_bags: int
+    check_in_time: float
+    #security_time: float
     # Provincial only
     flight_index: int | None = None
     departure_time: float | None = None
     lead_time: float | None = None
     refund_eligible: bool = False
+
+
+# Helper function for building service time
+def draw_passenger_service(cfg: Config, rngs: dict[str, np.random.Generator], ptype: str) -> tuple[int, float]:
+    n_bags = draw_bags(rngs["bags"], cfg.bags[ptype])
+    check_in_time = draw_check_in_time(rngs["checkin_service"], n_bags, cfg.checkin.boarding_pass_mean_min, cfg.checkin.per_bag_mean_min, cfg.checkin.other_delay_mean_min)
+    #Add security
+    return n_bags, check_in_time
+
 
 def commuter_departures(cfg: Config) -> list[int]:
     """
@@ -85,7 +97,7 @@ def next_commuter_arrival(cfg: Config, rng: np.random.Generator, now: float) -> 
     return now + draw_exponential(rng, 60 / cfg.commuter.arrival_rate_per_hour)
 
 def build_provincial_passengers(
-    cfg: Config, rng: np.random.Generator, flights: list[provincialFlight]
+    cfg: Config, rngs, flights: list[provincialFlight]
 ) -> list[Passenger]:
     """
     Creates one passenger for every booked provincial seat. Each passenger arrives
@@ -106,12 +118,15 @@ def build_provincial_passengers(
         classes = ["business"] * flight.business_seats + ["coach"] * flight.coach_seats
         for pclass in classes:
             lead_time = draw_truncated_normal(
-                rng, lead.mean, lead.variance, lead.min_minutes, lead.max_minutes
+                rngs["provincial_lead_time"], lead.mean, lead.variance, lead.min_minutes, lead.max_minutes
             )
+            n_bags, check_in_time = draw_passenger_service(cfg, rngs, "provincial")
             passengers.append(Passenger(
                 ptype="provincial",
                 pclass=pclass,
                 arrival_time=flight.departure_time - lead_time,
+                n_bags = n_bags,
+                check_in_time = check_in_time,
                 flight_index=flight.index,
                 departure_time=flight.departure_time,
                 lead_time=lead_time,
@@ -120,25 +135,31 @@ def build_provincial_passengers(
 
     return passengers
 
+def build_commuter(cfg: Config, rngs, arrival_time: float) -> Passenger:
+    n_bags, check_in_time = draw_passenger_service(cfg, rngs, "commuter")
+    return Passenger(
+        ptype="commuter",
+        pclass="coach",
+        arrival_time=arrival_time,
+        n_bags=n_bags,
+        check_in_time=check_in_time
+    )
+
 def model(replication: int = 0):
     cfg = load_config()
     streams = replication_streams(load_base_seed(), replication)
 
-    for item in commuter_departures(cfg):
-        print(item)
-
-    print("\n")
+    print(f"Commuter Flights:{len(commuter_departures(cfg))}")
 
     flights = build_provincial_flights(cfg, streams["provincial_occupancy"])
-    for item in flights:
-        print(item)
+    print(f"Provincial Flights: {len(flights)}")
 
-    passengers = build_provincial_passengers(cfg, streams["provincial_lead_time"], flights)
-    print(f"\nProvincial passengers: {len(passengers)}")
+    passengers = build_provincial_passengers(cfg, streams, flights)
+    print(f"Provincial passengers: {len(passengers)}")
 
-    commuters = 0
+    commuters = []
     arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], 0.0)
     while arrival < cfg.simulation.horizon_min:
-        commuters += 1
+        commuters.append(build_commuter(cfg, streams, arrival))
         arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], arrival)
-    print(f"Commuter arrivals: {commuters}")
+    print(f"Commuter arrivals: {len(commuters)}")

@@ -96,17 +96,18 @@ departure therefore catches the flight.
 ```mermaid
 flowchart LR
     CA["Commuter arrivals"] --> CQC
-    PA["Provincial arrivals"] -- business --> CQB
     PA -- coach --> CQC
-
+    PA["Provincial arrivals"] -- business --> CQB
+    
     CQB[["Check-in queue (B)"]] --> CSB(("1 counter"))
     CQC[["Check-in queue (C)"]] --> CSC(("3 counters"))
     CSB --> SQB[["Security queue (B)"]] --> SSB(("1 screen"))
     CSC --> SQC[["Security queue (C)"]] --> SSC(("2 screens"))
 
     SSB --> DEC{"t ≤ departure?"}
-    SSC -- provincial --> DEC
+    
     SSC -- commuter --> GQ[["Gate queue"]]
+    SSC -- provincial --> DEC
 
     DEC -- yes --> BP(["Boards"])
     DEC -- no --> MP(["Misses, refund if lead ≥ 90"])
