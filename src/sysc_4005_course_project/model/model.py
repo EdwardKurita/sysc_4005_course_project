@@ -18,7 +18,7 @@ class Passenger:
     arrival_time: float
     n_bags: int
     check_in_time: float
-    #security_time: float
+    security_time: float
     # Provincial only
     flight_index: int | None = None
     departure_time: float | None = None
@@ -30,8 +30,8 @@ class Passenger:
 def draw_passenger_service(cfg: Config, rngs: dict[str, np.random.Generator], ptype: str) -> tuple[int, float]:
     n_bags = draw_bags(rngs["bags"], cfg.bags[ptype])
     check_in_time = draw_check_in_time(rngs["checkin_service"], n_bags, cfg.checkin.boarding_pass_mean_min, cfg.checkin.per_bag_mean_min, cfg.checkin.other_delay_mean_min)
-    #Add security
-    return n_bags, check_in_time
+    security_time = draw_exponential(rngs["security_service"], cfg.security.screening_mean_min)
+    return n_bags, check_in_time, security_time
 
 
 def commuter_departures(cfg: Config) -> list[int]:
@@ -120,13 +120,14 @@ def build_provincial_passengers(
             lead_time = draw_truncated_normal(
                 rngs["provincial_lead_time"], lead.mean, lead.variance, lead.min_minutes, lead.max_minutes
             )
-            n_bags, check_in_time = draw_passenger_service(cfg, rngs, "provincial")
+            n_bags, check_in_time, security_time = draw_passenger_service(cfg, rngs, "provincial")
             passengers.append(Passenger(
                 ptype="provincial",
                 pclass=pclass,
                 arrival_time=flight.departure_time - lead_time,
                 n_bags = n_bags,
                 check_in_time = check_in_time,
+                security_time = security_time,
                 flight_index=flight.index,
                 departure_time=flight.departure_time,
                 lead_time=lead_time,
@@ -136,13 +137,14 @@ def build_provincial_passengers(
     return passengers
 
 def build_commuter(cfg: Config, rngs, arrival_time: float) -> Passenger:
-    n_bags, check_in_time = draw_passenger_service(cfg, rngs, "commuter")
+    n_bags, check_in_time, security_time = draw_passenger_service(cfg, rngs, "commuter")
     return Passenger(
         ptype="commuter",
         pclass="coach",
         arrival_time=arrival_time,
         n_bags=n_bags,
-        check_in_time=check_in_time
+        check_in_time=check_in_time,
+        security_time=security_time
     )
 
 def model(replication: int = 0):
@@ -156,6 +158,7 @@ def model(replication: int = 0):
 
     passengers = build_provincial_passengers(cfg, streams, flights)
     print(f"Provincial passengers: {len(passengers)}")
+    print(f"{passengers}")
 
     commuters = []
     arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], 0.0)
@@ -163,3 +166,4 @@ def model(replication: int = 0):
         commuters.append(build_commuter(cfg, streams, arrival))
         arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], arrival)
     print(f"Commuter arrivals: {len(commuters)}")
+    print(f"{commuters}")

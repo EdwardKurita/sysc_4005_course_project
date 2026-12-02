@@ -1,15 +1,16 @@
 from sysc_4005_course_project.model.random_generation import *
 from sysc_4005_course_project.model.model import model
 from sysc_4005_course_project.model.config import *
-# from tests.test_config import * 
-# from tests.test_random_generation import *
-# from tests.test_seeding import *
+from sysc_4005_course_project.tests.test_orchestrator import *
 
 import inquirer as iq
 
 def main() -> None:
-    choices = ['Simulate', 'draw_bags', 'draw_occupancy', 'Run All Tests']
-    test_list = []
+    choices = [
+        'SIMULATE', 
+        'TESTS', 
+        'EXIT'
+    ]
 
     questions = [
         iq.List(
@@ -22,21 +23,23 @@ def main() -> None:
     answers = iq.prompt(questions)
 
     if answers:
-        if answers['choice'] == choices[0]:
+        if answers['choice'] == 'SIMULATE':
             print("RUNNING SIMULATION")
             model()
+            return main()
 
-        elif answers['choice'] == choices[1]:
-            print("route to draw_bags")
+        elif answers['choice'] == 'TESTS':
+            print("RUN TEST ORCHESTRATOR")
+            test_orchestrator()
+            return main()
 
-        elif answers['choice'] == choices[2]:
-            print("route to draw_occupancy")
-
-        elif answers['choice'] == choices[3]:
-            print("Run test circuit")
+        elif answers['choice'] == 'EXIT':
+            print("CLEAN EXIT")
 
         else:
             print("INVALID ANSWER")
+            return main()
 
     else:
         print("NO ANSWER GIVEN. ENDING PROGRAM.")
+    
