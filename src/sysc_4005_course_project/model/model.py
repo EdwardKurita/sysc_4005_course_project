@@ -158,19 +158,21 @@ def model(replication: int = 0):
     cfg = load_config()
     streams = replication_streams(load_base_seed(), replication)
 
-    print(f"Commuter Flights:{len(commuter_departures(cfg))}")
+    print(f"\nCommuter Flights:{len(commuter_departures(cfg))}")
 
     flights = build_provincial_flights(cfg, streams["provincial_occupancy"])
-    print(f"Provincial Flights: {len(flights)}")
+    print(f"\nProvincial Flights: {len(flights)}")
 
     passengers = build_provincial_passengers(cfg, streams, flights)
-    print(f"Provincial passengers: {len(passengers)}")
-    print(f"{passengers}")
+    print(f"\nProvincial passengers: {len(passengers)}")
+    print(f"\nFirst Provincial: {passengers[0]}")
+    print(f"\nLast Provincial: {passengers[-1]}")
 
     commuters = []
     arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], 0.0)
     while arrival < cfg.simulation.horizon_min:
         commuters.append(build_commuter(cfg, streams, arrival))
         arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], arrival)
-    print(f"Commuter arrivals: {len(commuters)}")
-    print(f"{commuters}")
+    print(f"\nCommuter arrivals: {len(commuters)}")
+    print(f"\nFirst Commuter: {commuters[0]}")
+    print(f"\nLast Commuter: {commuters[-1]}")
