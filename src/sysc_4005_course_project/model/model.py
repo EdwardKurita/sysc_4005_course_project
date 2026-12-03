@@ -16,16 +16,20 @@ class Passenger:
     ptype: str                           # "commuter" or "provincial"
     pclass: str                          # "business" or "coach"
     arrival_time: float
-    # Provincial: set at booking. Commuter: set when they board
+    # Drawn when the passenger is created
     n_bags: int
     check_in_time: float
     security_time: float
-    # Provincial only
+    # Provincial: set at booking. Commuter: set when they board
     flight_index: int | None = None
     departure_time: float | None = None
     # Provincial only
     lead_time: float | None = None
     refund_eligible: bool = False
+    # Set by the event loop
+    t_checkin_start: float | None = None
+    t_checkin_end: float | None = None
+    t_security_start: float | None = None
     # Set at the gate
     t_security_end: float | None = None
     t_board: float | None = None
@@ -155,24 +159,16 @@ def build_commuter(cfg: Config, rngs, arrival_time: float) -> Passenger:
     )
 
 def model(replication: int = 0):
+    """Runs one replication of the baseline and prints its results."""
+    # Imported here because simulation.py imports this file.
+    from .simulation import run_replication
+
     cfg = load_config()
-    streams = replication_streams(load_base_seed(), replication)
+    results = run_replication(cfg, replication)
 
-    print(f"\nCommuter Flights:{len(commuter_departures(cfg))}")
-
-    flights = build_provincial_flights(cfg, streams["provincial_occupancy"])
-    print(f"\nProvincial Flights: {len(flights)}")
-
-    passengers = build_provincial_passengers(cfg, streams, flights)
-    print(f"\nProvincial passengers: {len(passengers)}")
-    print(f"\nFirst Provincial: {passengers[0]}")
-    print(f"\nLast Provincial: {passengers[-1]}")
-
-    commuters = []
-    arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], 0.0)
-    while arrival < cfg.simulation.horizon_min:
-        commuters.append(build_commuter(cfg, streams, arrival))
-        arrival = next_commuter_arrival(cfg, streams["commuter_arrivals"], arrival)
-    print(f"\nCommuter arrivals: {len(commuters)}")
-    print(f"\nFirst Commuter: {commuters[0]}")
-    print(f"\nLast Commuter: {commuters[-1]}")
+    print(f"\nConfig: {cfg.name}, replication {replication}\n")
+    for name, value in results.items():
+        if isinstance(value, float):
+            print(f"{name:32s} {value:,.2f}")
+        else:
+            print(f"{name:32s} {value:,}")
