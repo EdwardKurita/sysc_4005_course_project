@@ -30,7 +30,7 @@ def main() -> None:
 
         elif answers['choice'] == 'TESTS':
             print("RUN TEST ORCHESTRATOR")
-            test_orchestrator()
+            run_test_menu()
             return main()
 
         elif answers['choice'] == 'EXIT':

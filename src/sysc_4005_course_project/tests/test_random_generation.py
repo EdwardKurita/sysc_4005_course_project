@@ -4,6 +4,7 @@ import pytest
 from sysc_4005_course_project.model.config import load_config
 from sysc_4005_course_project.model.random_generation import (
     draw_bags,
+    draw_check_in_time,
     draw_exponential,
     draw_truncated_normal,
 )
@@ -58,3 +59,22 @@ def test_truncated_normal_stays_inside_tight_limits():
     assert draws.max() <= 80
     # Rejected values are redrawn, not moved to the limits.
     assert not np.any((draws == 70) | (draws == 80))
+
+
+@pytest.mark.parametrize("n_bags", [0, 1, 2])
+def test_check_in_time_matches_distribution(n_bags):
+    checkin = load_config().checkin
+    rng = np.random.default_rng(12345)
+    draws = np.array([
+        draw_check_in_time(rng, n_bags, checkin.boarding_pass_mean_min,
+                           checkin.per_bag_mean_min, checkin.other_delay_mean_min)
+        for _ in range(N)
+    ])
+
+    # Sum of independent exponentials: means add, and so do variances (variance = mean^2).
+    mean = 2 + n_bags * 1 + 3
+    variance = 2**2 + n_bags * 1**2 + 3**2
+    assert draws.min() > 0
+    assert abs(draws.mean() - mean) <= 4 * np.sqrt(variance / N)
+    # Var(sample variance) is about (excess kurtosis + 2) * variance^2 / N; 10 is a safe bound here.
+    assert abs(draws.var(ddof=1) - variance) <= 4 * variance * np.sqrt(10 / N)

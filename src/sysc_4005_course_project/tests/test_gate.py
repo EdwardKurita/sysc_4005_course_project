@@ -15,8 +15,12 @@ from sysc_4005_course_project.model.model import Passenger
 CFG = load_config()
 
 
+# Service times don't matter here: gate.py only looks at times passed to it.
+SERVICE = {"n_bags": 0, "check_in_time": 5.0, "security_time": 3.0}
+
+
 def commuter() -> Passenger:
-    return Passenger(ptype="commuter", pclass="coach", arrival_time=0.0)
+    return Passenger(ptype="commuter", pclass="coach", arrival_time=0.0, **SERVICE)
 
 
 def provincial(flight_index=0, departure_time=360.0, pclass="coach", lead_time=75.0) -> Passenger:
@@ -28,6 +32,7 @@ def provincial(flight_index=0, departure_time=360.0, pclass="coach", lead_time=7
         departure_time=departure_time,
         lead_time=lead_time,
         refund_eligible=lead_time >= CFG.provincial.refund_min_lead_min,
+        **SERVICE,
     )
 
 
