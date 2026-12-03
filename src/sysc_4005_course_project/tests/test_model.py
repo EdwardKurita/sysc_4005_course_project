@@ -17,7 +17,7 @@ def build(replication: int):
     """Return the provincial flights and passengers for one replication."""
     streams = replication_streams(load_base_seed(), replication)
     flights = build_provincial_flights(CFG, streams["provincial_occupancy"])
-    return flights, build_provincial_passengers(CFG, streams["provincial_lead_time"], flights)
+    return flights, build_provincial_passengers(CFG, streams, flights)
 
 
 def test_flight_schedules():
