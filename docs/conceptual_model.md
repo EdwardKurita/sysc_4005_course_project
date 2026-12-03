@@ -85,7 +85,7 @@ early arrivals, or an empirical distribution if real data were available.
 | **Security done** | Provincial: board if `t ≤ departure`, otherwise missed. Commuter: join the gate queue. Then pull the next passenger from the security queue. |
 | **Commuter departure** | Board up to 40 from the front of the gate queue; everyone left is "left behind". |
 | **Provincial departure** | Close the flight. Remove that flight's passengers from every check-in and security queue and mark them missed. Passengers already in service finish service, then leave as missed. |
-| **End** | Stop; record whoever is still in the system. |
+| **End** | Stop; record whoever is still in the system. Every provincial flight has left by then, so provincial passengers still in the system count as missed. |
 
 Every missed provincial passenger is refunded if `refund_eligible`.
 
@@ -138,9 +138,9 @@ boarded/missed counts; accumulators for queue length, utilization, waits, and mo
 
 | Category | Measure | Definition |
 |---|---|---|
-| Check-in | Mean wait | `t_checkin_start − arrival_time`, per pool |
+| Check-in | Mean wait | `t_checkin_start − arrival_time`, per pool, over passengers who started service |
 | Check-in | Mean / max queue length | Time-average and maximum of queue length, per pool |
-| Security | Mean wait | `t_security_start − t_checkin_end`, per pool |
+| Security | Mean wait | `t_security_start − t_checkin_end`, per pool, over passengers who started service |
 | Security | Mean / max queue length | Time-average and maximum of queue length, per pool |
 | Resources | Utilization | Time-average of busy servers ÷ servers, per pool |
 | Provincial | % catching / missing | Over all booked provincial passengers |
