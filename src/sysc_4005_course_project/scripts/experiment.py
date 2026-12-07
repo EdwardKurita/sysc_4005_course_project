@@ -117,25 +117,28 @@ def print_summary(summary: list[dict], n: int, relative_precision: float) -> Non
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run replications of one config.")
-    parser.add_argument("config", nargs="?", default=CONFIG_DIR / "baseline.toml", type=Path,
-                        help="config file (default: config/baseline.toml)")
+    parser = argparse.ArgumentParser(description="Run replications of one or more configs.")
+    parser.add_argument("configs", nargs="*", default=[CONFIG_DIR / "baseline.toml"], type=Path,
+                        help="config files (default: config/baseline.toml)")
     parser.add_argument("-n", "--replications", type=int,
                         help="number of replications (default: from the config)")
     parser.add_argument("--precision", type=float, default=0.05,
                         help="target relative half-width used for replications needed (default 0.05)")
     args = parser.parse_args()
 
-    cfg = load_config(args.config)
-    n = args.replications or cfg.simulation.replications
-    print(f"Running {n} replications of {cfg.name}")
-    rows = run_experiment(cfg, n)
-    summary = summarize(rows, args.precision)
+    # PowerShell passes config/*.toml through unexpanded, so expand patterns here
+    paths = [p for arg in args.configs for p in (sorted(arg.parent.glob(arg.name)) or [arg])]
+    for path in paths:
+        cfg = load_config(path)
+        n = args.replications or cfg.simulation.replications
+        print(f"Running {n} replications of {cfg.name}")
+        rows = run_experiment(cfg, n)
+        summary = summarize(rows, args.precision)
 
-    save_csv(rows, DATA_DIR / f"{cfg.name}_replications.csv")
-    save_csv(summary, DATA_DIR / f"{cfg.name}_summary.csv")
-    print_summary(summary, n, args.precision)
-    print(f"\nSaved data/{cfg.name}_replications.csv and data/{cfg.name}_summary.csv")
+        save_csv(rows, DATA_DIR / f"{cfg.name}_replications.csv")
+        save_csv(summary, DATA_DIR / f"{cfg.name}_summary.csv")
+        print_summary(summary, n, args.precision)
+        print(f"\nSaved data/{cfg.name}_replications.csv and data/{cfg.name}_summary.csv\n")
 
 
 if __name__ == "__main__":

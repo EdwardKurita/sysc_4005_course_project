@@ -5,6 +5,7 @@ import pytest
 
 from sysc_4005_course_project.model.config import load_config
 from sysc_4005_course_project.model.simulation import run_replication
+from sysc_4005_course_project.scripts.stats_analysis.compare import paired_comparison
 from sysc_4005_course_project.scripts.experiment import (
     KPIS,
     confidence_interval,
@@ -60,3 +61,14 @@ def test_summary_and_csv(tmp_path):
         saved = list(csv.DictReader(f))
     assert len(saved) == 3
     assert float(saved[1]["profit"]) == rows[1]["profit"]
+
+
+def test_paired_comparison():
+    reference = [{"replication": str(r), "profit": str(v)} for r, v in enumerate([10, 20, 30])]
+    alternative = [{"replication": str(r), "profit": str(v)} for r, v in enumerate([12, 23, 31])]
+    # differences 2, 3, 1: mean 2, s = 1, t(0.975, 2) = 4.3027 from a t table
+    mean, low, high = paired_comparison(reference, alternative, "profit", 0.95)
+    assert mean == 2
+    assert high - mean == pytest.approx(4.3027 / math.sqrt(3), rel=1e-4)
+    with pytest.raises(ValueError):
+        paired_comparison(reference, alternative[:2], "profit", 0.95)
