@@ -28,6 +28,15 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 uv run simulator
 ```
 
+To run many replications of one config and get 95% confidence intervals:
+
+``` sh
+uv run experiment                          # config/baseline.toml, replications from the config
+uv run experiment config/other.toml -n 30  # another config, 30 replications
+```
+
+This writes `data/<config>_replications.csv` (one row per replication) and `data/<config>_summary.csv` (mean, standard deviation and 95% CI for every measure).
+
 ### Documentation
 
 [![Conceptual Model](https://img.shields.io/badge/Conceptual%20Model-8A2BE2)](docs/conceptual_model.md)
