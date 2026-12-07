@@ -8,7 +8,7 @@
 
 [simulation]
 horizon_min = 10080                # 7 days
-replications = 10                  # pilot study; keep equal across compared configs
+replications = 50                  # pilot of 10 showed 45 needed for ±2% on coach wait; keep equal across compared configs
 
 [commuter]
 arrival_rate_per_hour = 40.0       # Poisson process
